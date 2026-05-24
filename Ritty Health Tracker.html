@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HealthLog">
+<title>HealthLog — Ritty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+ :root {
+   --bg: #0d1117;
+   --surface: #161b22;
+   --surface2: #1e2530;
+   --border: #2d3748;
+   --accent: #38ef7d;
+   --accent2: #11998e;
+   --warn: #f6ad55;
+   --danger: #fc5c7d;
+   --blue: #58a6ff;
+   --blue2: #1d6fa4;
+   --text: #e6edf3;
+   --muted: #8b949e;
+   --radius: 16px;
+   --safe-top: env(safe-area-inset-top, 0px);
+   --safe-bottom: env(safe-area-inset-bottom, 0px);
+ }
+ * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+ body {
+   font-family: 'DM Sans', sans-serif;
+   background: var(--bg);
+   color: var(--text);
+   min-height: 100dvh;
+   padding-bottom: calc(80px + var(--safe-bottom));
+   padding-top: var(--safe-top);
+   overflow-x: hidden;
+ }
+ .header {
+   padding: 20px 20px 0;
+   display: flex;
+   justify-content: space-between;
+   align-items: flex-start;
+ }
+ .header-left { flex: 1; }
+ .header-title {
+   font-family: 'DM Serif Display', serif;
+   font-size: 28px;
+   line-height: 1.1;
+   background: linear-gradient(135deg, var(--accent), #a8edea);
+   -webkit-background-clip: text;
+   -webkit-text-fill-color: transparent;
+ }
+ .header-date { font-size: 13px; color: var(--muted); margin-top: 4px; }
+ .header-right { display: flex; align-items: center; gap: 8px; }
+ .streak-badge {
+   background: linear-gradient(135deg, #f6d365, #fda085);
+   color: #1a1a1a;
+   font-size: 13px;
+   font-weight: 600;
+   padding: 6px 12px;
+   border-radius: 20px;
+   display: flex;
+   align-items: center;
+   gap: 4px;
+ }
+ .refresh-btn {
+   width: 36px; height: 36px;
+   border-radius: 50%;
+   background: var(--surface);
+   border: 1px solid var(--border);
+   color: var(--muted);
+   display: flex; align-items: center; justify-content: center;
+   cursor: pointer;
+   -webkit-appearance: none;
+   transition: all 0.2s;
+   flex-shrink: 0;
+ }
+ .refresh-btn:active { transform: rotate(180deg); color: var(--accent); }
+ .refresh-btn svg { width: 16px; height: 16px; }
+ /* SUNDAY BANNER */
+ .sunday-banner {
+   margin: 12px 16px 0;
+   background: linear-gradient(135deg, rgba(246,173,85,0.1), rgba(253,160,133,0.1));
+   border: 1px solid rgba(246,173,85,0.3);
+   border-radius: 12px;
+   padding: 10px 14px;
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   font-size: 13px;
+   color: var(--warn);
+   font-weight: 500;
+ }
+ /* UPDATE BANNER */
+ .update-banner {
+   display: none;
+   margin: 12px 16px 0;
+   background: linear-gradient(135deg, rgba(56,239,125,0.1), rgba(17,153,142,0.1));
+   border: 1px solid rgba(56,239,125,0.3);
+   border-radius: 12px;
+   padding: 10px 14px;
+   align-items: center;
+   gap: 10px;
+   font-size: 13px;
+   color: var(--accent);
+   font-weight: 500;
+   cursor: pointer;
+ }
+ .update-banner.show { display: flex; }
+ .nav {
+   position: fixed;
+   bottom: 0; left: 0; right: 0;
+   background: rgba(13,17,23,0.95);
+   backdrop-filter: blur(20px);
+   -webkit-backdrop-filter: blur(20px);
+   border-top: 1px solid var(--border);
+   display: flex;
+   padding: 8px 0 calc(8px + var(--safe-bottom));
+   z-index: 100;
+ }
+ .nav-item {
+   flex: 1;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 4px;
+   padding: 6px 4px;
+   cursor: pointer;
+   color: var(--muted);
+   font-size: 10px;
+   font-weight: 500;
+   transition: color 0.2s;
+   border: none;
+   background: none;
+   -webkit-appearance: none;
+ }
+ .nav-item.active { color: var(--accent); }
+ .nav-item svg { width: 22px; height: 22px; }
+ .page { display: none; padding: 0 16px; animation: fadeUp 0.3s ease; }
+ .page.active { display: block; }
+ @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+ .card {
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius);
+   padding: 16px;
+   margin-bottom: 12px;
+ }
+ .card-title {
+   font-size: 11px;
+   font-weight: 600;
+   text-transform: uppercase;
+   letter-spacing: 0.08em;
+   color: var(--muted);
+   margin-bottom: 12px;
+ }
+ .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 12px; }
+ .stat-card {
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius);
+   padding: 14px;
+   position: relative;
+   overflow: hidden;
+ }
+ .stat-card::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:linear-gradient(90deg,var(--accent2),var(--accent)); }
+ .stat-card.blue::before { background:linear-gradient(90deg,var(--blue2),var(--blue)); }
+ .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+ .stat-value { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--text); line-height: 1; }
+ .stat-unit { font-size: 12px; color: var(--muted); }
+ .stat-sub { font-size: 11px; color: var(--accent); margin-top: 4px; }
+ .stat-sub.blue { color: var(--blue); }
+ .progress-wrap { margin: 8px 0 4px; }
+ .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+ .progress-track { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+ .progress-track.thick { height: 12px; border-radius: 6px; }
+ .progress-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+ .progress-fill.blue { background:linear-gradient(90deg,var(--blue2),var(--blue)); }
+ .progress-fill.warn { background:linear-gradient(90deg,#f6d365,#fda085); }
+ .progress-fill.danger { background:linear-gradient(90deg,#fc5c7d,#6a82fb); }
+ /* STEP / WATER */
+ .step-display, .water-display { display:flex; align-items:baseline; gap:6px; margin-bottom:10px; }
+ .step-num { font-family:'DM Serif Display',serif; font-size:48px; line-height:1; color:var(--accent); }
+ .water-num { font-family:'DM Serif Display',serif; font-size:48px; line-height:1; color:var(--blue); }
+ .step-goal-txt { font-size:14px; color:var(--muted); }
+ .step-btns { display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+ .water-glasses { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 10px; }
+ .glass { width:36px; height:44px; border-radius:4px 4px 8px 8px; border:2px solid var(--border); cursor:pointer; position:relative; overflow:hidden; transition:border-color 0.2s; background:var(--surface2); display:flex; align-items:flex-end; }
+ .glass.filled { border-color:var(--blue); }
+ .glass-fill { width:100%; background:linear-gradient(180deg,rgba(88,166,255,0.5),rgba(29,111,164,0.8)); transition:height 0.3s ease; }
+ .water-btns { display:flex; gap:8px; }
+ /* CHECKLIST */
+ .check-item { display:flex; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+ .check-item:last-child { border-bottom:none; }
+ .check-item.rest-day { opacity:0.4; cursor:not-allowed; }
+ .check-box { width:24px;height:24px;border-radius:8px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0; }
+ .check-box.done { background:linear-gradient(135deg,var(--accent2),var(--accent));border-color:transparent; }
+ .check-box.warn-done { background:linear-gradient(135deg,#f6d365,#fda085);border-color:transparent; }
+ .check-label { flex:1;font-size:15px; }
+ .check-label.done { color:var(--muted);text-decoration:line-through; }
+ .check-tag { font-size:10px;padding:3px 8px;border-radius:10px;background:var(--surface2);color:var(--muted); }
+ .check-tag.daily { background:rgba(56,239,125,0.1);color:var(--accent); }
+ .check-tag.weekly { background:rgba(246,173,85,0.1);color:var(--warn); }
+ .check-tag.rest { background:rgba(139,148,158,0.1);color:var(--muted); }
+ .time-row { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+ .input-group { display:flex;flex-direction:column;gap:6px; }
+ .input-label { font-size:12px;color:var(--muted); }
+ .input-field { background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:16px;padding:10px 12px;width:100%;-webkit-appearance:none;outline:none; }
+ .input-field:focus { border-color:var(--accent); }
+ .btn { flex:1;padding:11px 10px;border-radius:12px;border:none;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all 0.15s;-webkit-appearance:none;white-space:nowrap; }
+ .btn:active { transform:scale(0.97); }
+ .btn-primary { background:linear-gradient(135deg,var(--accent2),var(--accent));color:#0d1117; }
+ .btn-blue { background:linear-gradient(135deg,var(--blue2),var(--blue));color:#0d1117; }
+ .btn-secondary { background:var(--surface2);color:var(--text);border:1px solid var(--border); }
+ .btn-full { width:100%;margin-top:8px; }
+ /* WEIGHT LOG */
+ .weight-entry { display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border); }
+ .weight-entry:last-child { border-bottom:none; }
+ .weight-date { font-size:13px;color:var(--muted); }
+ .weight-val { font-family:'DM Serif Display',serif;font-size:20px; }
+ .weight-delta { font-size:12px;padding:2px 8px;border-radius:8px; }
+ .delta-down { background:rgba(56,239,125,0.1);color:var(--accent); }
+ .delta-up { background:rgba(252,92,125,0.1);color:var(--danger); }
+ .delta-same { background:var(--surface2);color:var(--muted); }
+ .chart-wrap { height:140px;position:relative;margin:8px 0; }
+ canvas { width:100%!important;height:100%!important; }
+ .meal-row { display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border); }
+ .meal-row:last-child { border-bottom:none; }
+ .meal-icon { font-size:22px;width:36px;text-align:center; }
+ .meal-info { flex:1; }
+ .meal-name { font-size:15px;font-weight:500; }
+ .meal-time-input { background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:6px 10px;width:100px;outline:none;-webkit-appearance:none; }
+ .meal-time-input:focus { border-color:var(--accent); }
+ .section-head { font-family:'DM Serif Display',serif;font-size:20px;padding:20px 0 12px; }
+ /* WEEKLY LOG TAB */
+ .week-tab-row { display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding-bottom:4px; }
+ .week-tab { flex-shrink:0;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:500;background:var(--surface2);border:1px solid var(--border);color:var(--muted);cursor:pointer;-webkit-appearance:none;white-space:nowrap; }
+ .week-tab.active { background:linear-gradient(135deg,var(--accent2),var(--accent));color:#0d1117;border-color:transparent; }
+ /* DAILY LOG CARDS */
+ .log-day-card { background:var(--surface);border:1px solid var(--border);border-radius:14px;margin-bottom:10px;overflow:hidden; }
+ .log-day-header { display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;user-select:none; }
+ .log-day-title { font-weight:600;font-size:14px; }
+ .log-day-score { font-size:12px;padding:3px 10px;border-radius:10px;background:rgba(56,239,125,0.1);color:var(--accent);font-weight:600; }
+ .log-day-score.warn { background:rgba(246,173,85,0.1);color:var(--warn); }
+ .log-day-score.miss { background:rgba(252,92,125,0.1);color:var(--danger); }
+ .log-day-score.rest { background:rgba(139,148,158,0.1);color:var(--muted); }
+ .log-day-body { padding:0 14px 12px;display:none; }
+ .log-day-body.open { display:block; }
+ .log-day-pills { display:flex;flex-wrap:wrap;gap:6px;margin-top:4px; }
+ .pill { font-size:11px;padding:3px 8px;border-radius:8px;background:var(--surface2);color:var(--muted);border:1px solid var(--border); }
+ .pill.ok { background:rgba(56,239,125,0.08);color:var(--accent);border-color:rgba(56,239,125,0.2); }
+ .pill.miss { background:rgba(252,92,125,0.08);color:var(--danger);border-color:rgba(252,92,125,0.2); }
+ .pill.rest { background:rgba(139,148,158,0.08);color:var(--muted);border-color:rgba(139,148,158,0.2); }
+ .profile-hero { background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);border-radius:var(--radius);padding:20px;margin-bottom:12px;text-align:center;border:1px solid var(--border); }
+ .avatar { width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--accent));display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:28px;color:#0d1117;margin:0 auto 12px; }
+ .profile-name { font-family:'DM Serif Display',serif;font-size:22px; }
+ .profile-meta { font-size:13px;color:var(--muted);margin-top:4px; }
+ .bmi-band { display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:rgba(246,173,85,0.1);color:var(--warn);font-size:12px;font-weight:600;padding:5px 12px;border-radius:12px;border:1px solid rgba(246,173,85,0.3); }
+ .toast { position:fixed;top:calc(20px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-80px);background:var(--surface);border:1px solid var(--accent);color:var(--text);padding:10px 20px;border-radius:24px;font-size:14px;font-weight:500;z-index:1000;transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,0.4); }
+ .toast.show { transform:translateX(-50%) translateY(0); }
+ .modal-overlay { display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);z-index:200;align-items:flex-end; }
+ .modal-overlay.open { display:flex; }
+ .modal { background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:24px 20px calc(24px + var(--safe-bottom));width:100%;animation:slideUp 0.3s ease; }
+ @keyframes slideUp { from{transform:translateY(100%)}to{transform:translateY(0)} }
+ .modal-title { font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:16px; }
+ .modal-label { font-size:13px;color:var(--muted);margin-bottom:6px;margin-top:12px; }
+ .empty { text-align:center;padding:32px 16px;color:var(--muted);font-size:14px; }
+ .empty-icon { font-size:40px;margin-bottom:8px; }
+</style>
+</head>
+<body>
+<!-- HEADER -->
+<div class="header">
+<div class="header-left">
+<div class="header-title">HealthLog</div>
+<div class="header-date" id="headerDate"></div>
+</div>
+<div class="header-right">
+<button class="refresh-btn" onclick="doRefresh()" title="Refresh">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 4v6h6"/><path d="M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+</button>
+<div class="streak-badge" id="streakBadge">🔥 0</div>
+</div>
+</div>
+<!-- UPDATE AVAILABLE BANNER -->
+<div class="update-banner" id="updateBanner" onclick="window.location.reload(true)">
+<span>🆕</span>
+<span>Update available — tap to refresh</span>
+</div>
+<!-- SUNDAY REST BANNER (shown only on Sunday) -->
+<div class="sunday-banner" id="sundayBanner" style="display:none;">
+<span>😴</span>
+<span><strong>Rest Day Sunday</strong> — gym, walks & workout items are off today. Enjoy your recovery!</span>
+</div>
+<!-- TODAY PAGE -->
+<div class="page active" id="page-today">
+<div class="stats-row">
+<div class="stat-card">
+<div class="stat-label">Current Weight</div>
+<div class="stat-value" id="currentWeightDisplay">116</div>
+<div class="stat-unit">kg</div>
+<div class="stat-sub" id="weightToGo">41 kg to goal</div>
+</div>
+<div class="stat-card blue">
+<div class="stat-label">Steps Today</div>
+<div class="stat-value" id="stepsStatDisplay">0</div>
+<div class="stat-unit">/ 10,000</div>
+<div class="stat-sub blue" id="stepsStatSub">0% of goal</div>
+</div>
+</div>
+<div class="card">
+<div class="card-title">Weight Journey</div>
+<div class="progress-wrap">
+<div class="progress-label">
+<span>116 kg</span>
+<span id="journeyPct">0%</span>
+<span>75 kg</span>
+</div>
+<div class="progress-track"><div class="progress-fill" id="journeyBar" style="width:0%"></div></div>
+</div>
+<div style="font-size:12px;color:var(--muted);margin-top:8px;" id="journeyText">41 kg remaining • 0 kg lost so far</div>
+</div>
+<div class="card">
+<div class="card-title">Morning Routine</div>
+<div class="time-row">
+<div class="input-group">
+<div class="input-label">⏰ Wake Up</div>
+<input type="time" class="input-field" id="wakeTime" onchange="saveTodayField('wakeTime',this.value);checkNonNeg();">
+</div>
+<div class="input-group">
+<div class="input-label">🌙 Sleep Time</div>
+<input type="time" class="input-field" id="sleepTime" onchange="saveTodayField('sleepTime',this.value);">
+</div>
+</div>
+<div id="routineNote" style="font-size:12px;margin-top:10px;display:none;"></div>
+</div>
+<div class="card">
+<div class="card-title">Meals</div>
+<div class="meal-row">
+<div class="meal-icon">🍳</div>
+<div class="meal-info"><div class="meal-name">Breakfast</div></div>
+<input type="time" class="meal-time-input" id="breakfastTime" onchange="saveTodayField('breakfastTime',this.value);">
+</div>
+<div class="meal-row">
+<div class="meal-icon">🥗</div>
+<div class="meal-info"><div class="meal-name">Lunch</div></div>
+<input type="time" class="meal-time-input" id="lunchTime" onchange="saveTodayField('lunchTime',this.value);">
+</div>
+<div class="meal-row">
+<div class="meal-icon">🍽️</div>
+<div class="meal-info"><div class="meal-name">Dinner</div></div>
+<input type="time" class="meal-time-input" id="dinnerTime" onchange="saveTodayField('dinnerTime',this.value);">
+</div>
+</div>
+<!-- Steps -->
+<div class="card" id="stepsCard">
+<div class="card-title">Daily Steps</div>
+<div class="step-display">
+<div class="step-num" id="stepNum">0</div>
+<div class="step-goal-txt">of 10,000 steps</div>
+</div>
+<div class="progress-wrap">
+<div class="progress-track thick"><div class="progress-fill blue" id="stepsBar" style="width:0%"></div></div>
+</div>
+<div style="font-size:12px;color:var(--muted);margin-top:6px;" id="stepsSubText">Keep walking! 💪</div>
+<div class="step-btns">
+<button class="btn btn-secondary" onclick="adjustSteps(500)">+500</button>
+<button class="btn btn-secondary" onclick="adjustSteps(1000)">+1k</button>
+<button class="btn btn-blue" onclick="adjustSteps(2000)">+2k</button>
+<button class="btn btn-blue" onclick="adjustSteps(5000)">+5k</button>
+</div>
+<button class="btn btn-secondary btn-full" style="margin-top:8px;" onclick="openStepsModal()">Enter exact steps</button>
+</div>
+<!-- Water -->
+<div class="card">
+<div class="card-title">Water Intake — Goal: 4L/day</div>
+<div class="water-display">
+<div class="water-num" id="waterNum">0</div>
+<div class="step-goal-txt">of 4L</div>
+</div>
+<div class="progress-wrap">
+<div class="progress-track thick"><div class="progress-fill blue" id="waterBar" style="width:0%"></div></div>
+</div>
+<div style="font-size:12px;color:var(--muted);margin-top:6px;" id="waterSubText">Stay hydrated! 💧</div>
+<div class="water-glasses" id="waterGlasses"></div>
+<div class="water-btns">
+<button class="btn btn-secondary" onclick="adjustWater(250)">+250ml</button>
+<button class="btn btn-secondary" onclick="adjustWater(500)">+500ml</button>
+<button class="btn btn-blue" onclick="adjustWater(1000)">+1L</button>
+<button class="btn btn-secondary" onclick="adjustWater(-250)" style="flex:0.6;">−250</button>
+</div>
+</div>
+<!-- Non-Negotiables -->
+<div class="card">
+<div class="card-title">Non-Negotiables</div>
+<div id="checklistContainer"></div>
+</div>
+</div>
+<!-- WEIGHT PAGE -->
+<div class="page" id="page-weight">
+<div class="section-head">Weight Log</div>
+<div class="card">
+<div class="card-title">Log This Week's Weight</div>
+<div class="input-group">
+<div class="input-label">Weight (kg)</div>
+<input type="number" class="input-field" id="newWeightInput" placeholder="e.g. 115.5" step="0.1" min="40" max="300">
+</div>
+<div class="input-group" style="margin-top:10px;">
+<div class="input-label">Notes (optional)</div>
+<input type="text" class="input-field" id="newWeightNote" placeholder="e.g. post-holiday, gym 5x">
+</div>
+<button class="btn btn-primary btn-full" style="margin-top:12px;" onclick="logWeight()">Save Weight</button>
+</div>
+<div class="card">
+<div class="card-title">Progress Chart</div>
+<div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+<div id="chartEmpty" class="empty" style="display:none;"><div class="empty-icon">📊</div>Log at least 2 weeks to see chart</div>
+</div>
+<div class="card">
+<div class="card-title">Weekly Log</div>
+<div id="weightLogList"><div class="empty"><div class="empty-icon">⚖️</div>No weight entries yet</div></div>
+</div>
+</div>
+<!-- LOGS PAGE -->
+<div class="page" id="page-log">
+<div class="section-head">Weekly Logs</div>
+<!-- Week selector tabs -->
+<div class="week-tab-row" id="weekTabRow"></div>
+<!-- Week summary card -->
+<div class="card" id="weekSummaryCard">
+<div class="card-title">Week Summary</div>
+<div id="weekSummaryContent"></div>
+</div>
+<!-- Day-by-day accordion -->
+<div id="weekDayList"></div>
+<div class="card" style="margin-top:4px;">
+<div class="card-title">Backup</div>
+<p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Download all data as JSON or import a backup.</p>
+<div style="display:flex;gap:8px;">
+<button class="btn btn-primary" style="flex:1;" onclick="exportLogs()">⬇ Download</button>
+<button class="btn btn-secondary" style="flex:1;" onclick="document.getElementById('importFile').click()">⬆ Import</button>
+</div>
+<input type="file" id="importFile" accept=".json" style="display:none;" onchange="importLogs(event)">
+</div>
+</div>
+<!-- PROFILE PAGE -->
+<div class="page" id="page-profile">
+<div style="padding-top:16px;">
+<div class="profile-hero">
+<div class="avatar">R</div>
+<div class="profile-name">Ritty</div>
+<div class="profile-meta">32 yrs • 6'0" (183 cm)</div>
+<div class="bmi-band" id="bmiBand">BMI: 34.6 — Obese</div>
+</div>
+<div class="card">
+<div class="card-title">Goals</div>
+<div class="weight-entry"><span class="weight-date">Starting weight</span><span class="weight-val">116 <small style="font-size:14px;">kg</small></span></div>
+<div class="weight-entry"><span class="weight-date">Target weight</span><span class="weight-val" style="color:var(--accent);">75 <small style="font-size:14px;">kg</small></span></div>
+<div class="weight-entry"><span class="weight-date">To lose</span><span class="weight-val" id="profileToLose">41 <small style="font-size:14px;">kg</small></span></div>
+<div class="weight-entry"><span class="weight-date">Daily steps goal</span><span class="weight-val" style="color:var(--blue);">10,000</span></div>
+<div class="weight-entry" style="border:none;"><span class="weight-date">Daily water goal</span><span class="weight-val" style="color:var(--blue);">4 <small style="font-size:14px;">L</small></span></div>
+</div>
+<div class="card">
+<div class="card-title">Medicines Schedule</div>
+<div class="check-item" style="cursor:default;"><div style="font-size:20px;">☀️</div><div style="flex:1;"><div style="font-size:15px;">Vitamin D</div><div style="font-size:12px;color:var(--muted);">Once a week (Monday)</div></div><div class="check-tag weekly">Weekly</div></div>
+<div class="check-item" style="cursor:default;"><div style="font-size:20px;">💪</div><div style="flex:1;"><div style="font-size:15px;">Creatine</div><div style="font-size:12px;color:var(--muted);">Daily supplement</div></div><div class="check-tag daily">Daily</div></div>
+<div class="check-item" style="cursor:default;"><div style="font-size:20px;">🐟</div><div style="flex:1;"><div style="font-size:15px;">Omega-3</div><div style="font-size:12px;color:var(--muted);">Daily supplement</div></div><div class="check-tag daily">Daily</div></div>
+<div class="check-item" style="cursor:default;border:none;"><div style="font-size:20px;">💊</div><div style="flex:1;"><div style="font-size:15px;">Ozempic (GLP-1)</div><div style="font-size:12px;color:var(--muted);">Weekly injection — per doctor schedule</div></div><div class="check-tag weekly">Weekly</div></div>
+</div>
+<div class="card">
+<div class="card-title">Target Routine Times</div>
+<div class="time-row">
+<div class="input-group"><div class="input-label">⏰ Target Wake</div><input type="time" class="input-field" id="targetWake" onchange="saveProfile()"></div>
+<div class="input-group"><div class="input-label">🌙 Target Sleep</div><input type="time" class="input-field" id="targetSleep" onchange="saveProfile()"></div>
+</div>
+</div>
+<div class="card" style="margin-bottom:20px;">
+<div class="card-title">Daily Steps Goal</div>
+<div class="input-group">
+<div class="input-label">Steps target (default 10,000)</div>
+<input type="number" class="input-field" id="stepsGoalInput" value="10000" min="1000" max="50000" step="500" onchange="saveProfile();renderToday();">
+</div>
+</div>
+</div>
+</div>
+<!-- NAV -->
+<nav class="nav">
+<button class="nav-item active" onclick="showPage('today',this)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+   Today
+</button>
+<button class="nav-item" onclick="showPage('weight',this)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3C7 3 3 7 3 12s4 9 9 9 9-4 9-9-4-9-9-9z"/><path d="M12 8v4l3 3"/></svg>
+   Weight
+</button>
+<button class="nav-item" onclick="showPage('log',this)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+   Logs
+</button>
+<button class="nav-item" onclick="showPage('profile',this)">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+   Profile
+</button>
+</nav>
+<!-- STEPS MODAL -->
+<div class="modal-overlay" id="stepsModal" onclick="if(event.target===this)closeStepsModal()">
+<div class="modal">
+<div class="modal-title">Log Steps</div>
+<div class="modal-label">Total steps (replaces today's count)</div>
+<input type="number" class="input-field" id="stepsExact" placeholder="e.g. 8500" min="0" max="100000">
+<div style="display:flex;gap:8px;margin-top:16px;">
+<button class="btn btn-secondary" style="flex:1;" onclick="closeStepsModal()">Cancel</button>
+<button class="btn btn-blue" style="flex:1;" onclick="setExactSteps()">Set Steps</button>
+</div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+// ─── APP VERSION — bump this string when you update the file on GitHub ───────
+const APP_VERSION = '1.0.3';
+const GOAL_WEIGHT = 75;
+const START_WEIGHT = 116;
+const HEIGHT_M = 1.83;
+const WATER_GOAL = 4000;
+const NUM_GLASSES = 8;
+// Items that are skipped on Sundays (rest day)
+const REST_DAY_ITEMS = ['blackcoffee','gym','whey','walk'];
+const CHECKLIST_DEF = [
+ { id:'blackcoffee', label:'☕ Black Coffee',  tag:'daily' },
+ { id:'gym',         label:'🏋️ Gym',          tag:'daily' },
+ { id:'whey',        label:'🥛 Whey Protein',  tag:'daily' },
+ { id:'walk',        label:'🚶 Daily Walk',     tag:'daily' },
+ { id:'creatine',    label:'💪 Creatine',       tag:'daily' },
+ { id:'omega3',      label:'🐟 Omega-3',        tag:'daily' },
+ { id:'vitd',        label:'☀️ Vitamin D',      tag:'weekly' },
+];
+// ─── HELPERS ─────────────────────────────────────────────────
+function todayKey() {
+ const d = new Date();
+ return dateKey(d);
+}
+function dateKey(d) {
+ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function isSunday(dateStr) {
+ return new Date(dateStr + 'T12:00:00').getDay() === 0;
+}
+function isMonday(dateStr) {
+ return new Date(dateStr + 'T12:00:00').getDay() === 1;
+}
+function getState() { return JSON.parse(localStorage.getItem('hl_state') || '{"days":{},"weights":[],"profile":{}}'); }
+function saveState(s) { localStorage.setItem('hl_state', JSON.stringify(s)); }
+function getToday() {
+ const s = getState();
+ const key = todayKey();
+ if (!s.days[key]) s.days[key] = { checks:{}, steps:0, water:0, wakeTime:'', sleepTime:'', breakfastTime:'', lunchTime:'', dinnerTime:'' };
+ return { state: s, day: s.days[key] };
+}
+// ─── VERSION / UPDATE CHECK ──────────────────────────────────
+function checkVersion() {
+ const stored = localStorage.getItem('hl_version');
+ if (stored && stored !== APP_VERSION) {
+   document.getElementById('updateBanner').classList.add('show');
+ }
+ localStorage.setItem('hl_version', APP_VERSION);
+}
+function doRefresh() {
+ // Rotate icon as visual feedback
+ const btn = document.querySelector('.refresh-btn');
+ btn.style.transition = 'transform 0.4s ease';
+ btn.style.transform = 'rotate(360deg)';
+ setTimeout(() => {
+   btn.style.transform = '';
+   btn.style.transition = '';
+ }, 400);
+ initHeader();
+ renderToday();
+ updateStreak();
+ showToast('🔄 Refreshed!');
+}
+// ─── NAVIGATION ──────────────────────────────────────────────
+function showPage(id, btn) {
+ document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+ document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+ document.getElementById('page-'+id).classList.add('active');
+ btn.classList.add('active');
+ if (id === 'weight') renderWeightPage();
+ if (id === 'log') renderLogPage();
+ if (id === 'profile') renderProfilePage();
+ if (id === 'today') renderToday();
+}
+// ─── HEADER ──────────────────────────────────────────────────
+function initHeader() {
+ const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const d = new Date();
+ document.getElementById('headerDate').textContent = `${DAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+ // Sunday banner
+ const isSun = d.getDay() === 0;
+ document.getElementById('sundayBanner').style.display = isSun ? 'flex' : 'none';
+}
+// ─── CHECKLIST ───────────────────────────────────────────────
+function renderChecklist() {
+ const { day } = getToday();
+ const today = todayKey();
+ const sun = isSunday(today);
+ const mon = isMonday(today);
+ const container = document.getElementById('checklistContainer');
+ container.innerHTML = '';
+ CHECKLIST_DEF.forEach(item => {
+   // Vitamin D only on Mondays
+   if (item.id === 'vitd' && !mon) return;
+   const isRestItem = REST_DAY_ITEMS.includes(item.id);
+   const isRest = sun && isRestItem;
+   const done = !isRest && !!day.checks[item.id];
+   const el = document.createElement('div');
+   el.className = 'check-item' + (isRest ? ' rest-day' : '');
+   if (!isRest) el.onclick = () => toggleCheck(item.id);
+   el.innerHTML = `
+<div class="check-box ${done ? (item.tag==='weekly'?'warn-done':'done') : ''}">
+       ${done ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="${item.tag==='weekly'?'#1a1a1a':'#0d1117'}" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+</div>
+<div class="check-label ${done?'done':''}">${item.label}</div>
+<div class="check-tag ${isRest?'rest':item.tag}">${isRest ? '😴 Rest' : item.tag==='weekly'?'Mon':'Daily'}</div>
+   `;
+   container.appendChild(el);
+ });
+}
+function toggleCheck(id) {
+ const { state, day } = getToday();
+ day.checks[id] = !day.checks[id];
+ state.days[todayKey()] = day;
+ saveState(state);
+ renderChecklist();
+ updateStreak();
+ showToast(day.checks[id] ? '✅ Done!' : 'Unchecked');
+}
+// ─── STEPS ───────────────────────────────────────────────────
+function getStepsGoal() {
+ return parseInt(getState().profile?.stepsGoal || 10000);
+}
+function adjustSteps(delta) {
+ const { state, day } = getToday();
+ day.steps = Math.max(0, (day.steps||0) + delta);
+ state.days[todayKey()] = day;
+ saveState(state);
+ renderSteps(day.steps);
+ showToast(`+${delta.toLocaleString()} steps 🚶`);
+}
+function renderSteps(val) {
+ const goal = getStepsGoal();
+ const pct = Math.min(100, Math.round(val/goal*100));
+ document.getElementById('stepNum').textContent = val.toLocaleString();
+ document.getElementById('stepsBar').style.width = pct+'%';
+ document.getElementById('stepsStatDisplay').textContent = val>=1000?(val/1000).toFixed(1)+'k':val;
+ document.getElementById('stepsStatSub').textContent = pct+'% of goal';
+ const msgs = val===0?'Start your walk! 🌅':val<goal*0.3?'Keep going! 💪':val<goal*0.6?'Good momentum! 🔥':val<goal?'Almost there! 🎯':'🎉 Goal crushed!';
+ document.getElementById('stepsSubText').textContent = msgs;
+}
+function openStepsModal() { document.getElementById('stepsModal').classList.add('open'); setTimeout(()=>document.getElementById('stepsExact').focus(),300); }
+function closeStepsModal() { document.getElementById('stepsModal').classList.remove('open'); document.getElementById('stepsExact').value=''; }
+function setExactSteps() {
+ const v = parseInt(document.getElementById('stepsExact').value);
+ if (!v||v<0) { showToast('Enter valid steps'); return; }
+ const { state, day } = getToday();
+ day.steps = v; state.days[todayKey()] = day; saveState(state);
+ renderSteps(v); closeStepsModal(); showToast(`${v.toLocaleString()} steps set ✓`);
+}
+// ─── WATER ───────────────────────────────────────────────────
+function adjustWater(delta) {
+ const { state, day } = getToday();
+ day.water = Math.max(0, Math.min(WATER_GOAL+1000, (day.water||0)+delta));
+ state.days[todayKey()] = day; saveState(state);
+ renderWater(day.water);
+ if (delta>0) showToast(`+${delta}ml water 💧`);
+}
+function renderWater(val) {
+ const pct = Math.min(100, Math.round(val/WATER_GOAL*100));
+ document.getElementById('waterNum').textContent = val>=1000?(val/1000).toFixed(1)+'L':val+'ml';
+ document.getElementById('waterBar').style.width = pct+'%';
+ const filledGlasses = Math.min(NUM_GLASSES, Math.round((val/WATER_GOAL)*NUM_GLASSES));
+ const gc = document.getElementById('waterGlasses'); gc.innerHTML='';
+ for(let i=0;i<NUM_GLASSES;i++){
+   const filled=i<filledGlasses;
+   const div=document.createElement('div');
+   div.className='glass'+(filled?' filled':'');
+   div.onclick=()=>adjustWater(filled?-500:500);
+   div.title=`${(i+1)*500}ml`;
+   div.innerHTML=`<div class="glass-fill" style="height:${filled?'85':'0'}%"></div>`;
+   gc.appendChild(div);
+ }
+ const msgs=val===0?'Stay hydrated! 💧':pct<25?'Drink more water 💧':pct<50?'Halfway there! 🌊':pct<75?'Looking good! 💪':pct<100?'Almost at 4L! 🎯':'🎉 4L done!';
+ document.getElementById('waterSubText').textContent=msgs;
+}
+// ─── FIELD SAVE ──────────────────────────────────────────────
+function saveTodayField(field, value) {
+ const { state, day } = getToday();
+ day[field]=value; state.days[todayKey()]=day; saveState(state);
+}
+function checkNonNeg() {
+ const s=getState(); const p=s.profile||{}; const {day}=getToday();
+ const note=document.getElementById('routineNote');
+ if (!p.targetWake||!day.wakeTime){note.style.display='none';return;}
+ if (day.wakeTime!==p.targetWake){
+   note.style.display='block';note.textContent=`⚠️ Target: ${p.targetWake} — Woke at ${day.wakeTime}`;note.style.color='var(--warn)';
+ } else {
+   note.style.display='block';note.textContent='✅ On schedule — woke at target time';note.style.color='var(--accent)';
+ }
+}
+// ─── RENDER TODAY ────────────────────────────────────────────
+function renderToday() {
+ const { day } = getToday();
+ document.getElementById('wakeTime').value=day.wakeTime||'';
+ document.getElementById('sleepTime').value=day.sleepTime||'';
+ document.getElementById('breakfastTime').value=day.breakfastTime||'';
+ document.getElementById('lunchTime').value=day.lunchTime||'';
+ document.getElementById('dinnerTime').value=day.dinnerTime||'';
+ renderSteps(day.steps||0);
+ renderWater(day.water||0);
+ renderChecklist();
+ renderTodayStats();
+ checkNonNeg();
+}
+// ─── WEIGHT LOG ──────────────────────────────────────────────
+function logWeight() {
+ const val=parseFloat(document.getElementById('newWeightInput').value);
+ if(!val||val<30||val>400){showToast('Enter a valid weight');return;}
+ const note=document.getElementById('newWeightNote').value.trim();
+ const s=getState(); if(!s.weights) s.weights=[];
+ const entry={date:todayKey(),weight:val,note};
+ const idx=s.weights.findIndex(w=>w.date===todayKey());
+ if(idx>=0) s.weights[idx]=entry; else s.weights.push(entry);
+ s.weights.sort((a,b)=>a.date.localeCompare(b.date));
+ saveState(s);
+ document.getElementById('newWeightInput').value='';
+ document.getElementById('newWeightNote').value='';
+ renderWeightPage(); renderTodayStats();
+ showToast(`⚖️ ${val} kg logged!`);
+}
+function renderWeightPage() {
+ const s=getState(); const weights=s.weights||[];
+ const list=document.getElementById('weightLogList');
+ if(!weights.length){
+   list.innerHTML='<div class="empty"><div class="empty-icon">⚖️</div>No weight entries yet</div>';
+   document.getElementById('chartEmpty').style.display='block';
+   document.getElementById('weightChart').style.display='none'; return;
+ }
+ list.innerHTML='';
+ [...weights].reverse().forEach((w,i,arr)=>{
+   const prev=arr[i+1]; let deltaHTML='';
+   if(prev){const d=(w.weight-prev.weight).toFixed(1);const cls=d<0?'delta-down':d>0?'delta-up':'delta-same';deltaHTML=`<span class="weight-delta ${cls}">${d>0?'+':''}${d} kg</span>`;}
+   const el=document.createElement('div');el.className='weight-entry';
+   el.innerHTML=`<div><div class="weight-date">${formatDate(w.date)}</div>${w.note?`<div style="font-size:11px;color:var(--muted);">${w.note}</div>`:''}</div><div style="display:flex;align-items:center;gap:8px;">${deltaHTML}<span class="weight-val">${w.weight} <small style="font-size:13px;">kg</small></span></div>`;
+   list.appendChild(el);
+ });
+ if(weights.length>=2){
+   document.getElementById('chartEmpty').style.display='none';
+   const cvs=document.getElementById('weightChart');cvs.style.display='block';drawChart(cvs,weights);
+ } else { document.getElementById('chartEmpty').style.display='block'; }
+}
+function drawChart(canvas,weights){
+ const ctx=canvas.getContext('2d');const dpr=window.devicePixelRatio||1;
+ const rect=canvas.parentElement.getBoundingClientRect();
+ canvas.width=rect.width*dpr;canvas.height=140*dpr;ctx.scale(dpr,dpr);
+ const W=rect.width,H=140;ctx.clearRect(0,0,W,H);
+ const vals=weights.map(w=>w.weight);const minV=Math.min(...vals,GOAL_WEIGHT)-2;const maxV=Math.max(...vals)+2;
+ const pad={l:36,r:16,t:12,b:28};const cW=W-pad.l-pad.r,cH=H-pad.t-pad.b;
+ const xPos=i=>pad.l+(i/(weights.length-1))*cW;const yPos=v=>pad.t+(1-(v-minV)/(maxV-minV))*cH;
+ ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(56,239,125,0.4)';ctx.lineWidth=1;
+ ctx.beginPath();ctx.moveTo(pad.l,yPos(GOAL_WEIGHT));ctx.lineTo(pad.l+cW,yPos(GOAL_WEIGHT));ctx.stroke();ctx.setLineDash([]);
+ const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+cH);grad.addColorStop(0,'rgba(56,239,125,0.2)');grad.addColorStop(1,'rgba(56,239,125,0)');
+ ctx.beginPath();weights.forEach((w,i)=>{const x=xPos(i),y=yPos(w.weight);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+ ctx.lineTo(xPos(weights.length-1),pad.t+cH);ctx.lineTo(xPos(0),pad.t+cH);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+ ctx.beginPath();ctx.strokeStyle='#38ef7d';ctx.lineWidth=2;ctx.lineJoin='round';
+ weights.forEach((w,i)=>{const x=xPos(i),y=yPos(w.weight);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();
+ weights.forEach((w,i)=>{ctx.beginPath();ctx.arc(xPos(i),yPos(w.weight),3.5,0,Math.PI*2);ctx.fillStyle='#38ef7d';ctx.fill();});
+ ctx.fillStyle='#8b949e';ctx.font='10px DM Sans';ctx.textAlign='right';
+ [minV,Math.round((minV+maxV)/2),maxV].forEach(v=>ctx.fillText(Math.round(v),pad.l-4,yPos(v)+4));
+ ctx.textAlign='center';[[0,weights[0].date],[weights.length-1,weights[weights.length-1].date]].forEach(([i,d])=>ctx.fillText(d.slice(5),xPos(i),H-6));
+ ctx.fillStyle='rgba(56,239,125,0.7)';ctx.textAlign='left';ctx.fillText('Goal: '+GOAL_WEIGHT+'kg',pad.l+4,yPos(GOAL_WEIGHT)-4);
+}
+// ─── TODAY STATS ─────────────────────────────────────────────
+function renderTodayStats() {
+ const s=getState();const weights=s.weights||[];
+ const latestW=weights.length?weights[weights.length-1].weight:START_WEIGHT;
+ const lost=+(START_WEIGHT-latestW).toFixed(1);const remaining=+(latestW-GOAL_WEIGHT).toFixed(1);
+ const pct=Math.max(0,Math.min(100,Math.round(lost/(START_WEIGHT-GOAL_WEIGHT)*100)));
+ document.getElementById('currentWeightDisplay').textContent=latestW;
+ document.getElementById('weightToGo').textContent=remaining>0?`${remaining} kg to goal`:'🎉 Goal reached!';
+ document.getElementById('journeyBar').style.width=pct+'%';
+ document.getElementById('journeyPct').textContent=pct+'%';
+ document.getElementById('journeyText').textContent=`${remaining} kg remaining • ${lost} kg lost so far`;
+ const bmi=(latestW/(HEIGHT_M*HEIGHT_M)).toFixed(1);
+ const bmiLabel=bmi<18.5?'Underweight':bmi<25?'Healthy':bmi<30?'Overweight':'Obese';
+ document.getElementById('bmiBand').textContent=`BMI: ${bmi} — ${bmiLabel}`;
+ if(document.getElementById('profileToLose')) document.getElementById('profileToLose').innerHTML=`${remaining} <small style="font-size:14px;">kg</small>`;
+}
+// ─── WEEKLY LOGS ─────────────────────────────────────────────
+let currentWeekOffset = 0; // 0 = this week, 1 = last week, etc.
+function getWeekDates(offset) {
+ // Returns array of dateKey strings for Mon–Sun of a week
+ const today = new Date();
+ const dayOfWeek = today.getDay(); // 0=Sun
+ // Find this Monday
+ const monday = new Date(today);
+ const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+ monday.setDate(today.getDate() + diffToMon - offset * 7);
+ const dates = [];
+ for (let i = 0; i < 7; i++) {
+   const d = new Date(monday);
+   d.setDate(monday.getDate() + i);
+   dates.push(dateKey(d));
+ }
+ return dates; // Mon[0]…Sun[6]
+}
+function renderLogPage() {
+ renderWeekTabs();
+ renderWeekView(currentWeekOffset);
+}
+function renderWeekTabs() {
+ const tabRow = document.getElementById('weekTabRow');
+ tabRow.innerHTML = '';
+ const labels = ['This Week','Last Week','2 Weeks Ago','3 Weeks Ago'];
+ labels.forEach((label, i) => {
+   const btn = document.createElement('button');
+   btn.className = 'week-tab' + (i === currentWeekOffset ? ' active' : '');
+   btn.textContent = label;
+   btn.onclick = () => { currentWeekOffset = i; renderWeekTabs(); renderWeekView(i); };
+   tabRow.appendChild(btn);
+ });
+}
+function renderWeekView(offset) {
+ const s = getState();
+ const dates = getWeekDates(offset);
+ const stepsGoal = parseInt(s.profile?.stepsGoal || 10000);
+ // Summary
+ let totalChecks = 0, totalPossible = 0, gymDays = 0, walkDays = 0;
+ let totalSteps = 0, totalWater = 0, dataCnt = 0;
+ dates.forEach(date => {
+   const day = s.days[date];
+   if (!day) return;
+   dataCnt++;
+   const sun = isSunday(date);
+   const mon = isMonday(date);
+   const applicable = CHECKLIST_DEF.filter(c => {
+     if (c.id === 'vitd') return mon;
+     if (REST_DAY_ITEMS.includes(c.id)) return !sun;
+     return true;
+   });
+   totalPossible += applicable.length;
+   applicable.forEach(c => { if (day.checks?.[c.id]) totalChecks++; });
+   if (day.checks?.gym) gymDays++;
+   if (day.checks?.walk) walkDays++;
+   totalSteps += day.steps || 0;
+   totalWater += day.water || 0;
+ });
+ const overallPct = totalPossible > 0 ? Math.round(totalChecks/totalPossible*100) : 0;
+ const avgSteps = dataCnt > 0 ? Math.round(totalSteps/dataCnt) : 0;
+ const avgWater = dataCnt > 0 ? (totalWater/dataCnt/1000).toFixed(1) : '0';
+ const summaryEl = document.getElementById('weekSummaryContent');
+ summaryEl.innerHTML = `
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:4px;">
+<div style="text-align:center;">
+<div style="font-family:'DM Serif Display',serif;font-size:28px;color:var(--accent);">${overallPct}%</div>
+<div style="font-size:11px;color:var(--muted);">Completion</div>
+</div>
+<div style="text-align:center;">
+<div style="font-family:'DM Serif Display',serif;font-size:28px;color:var(--blue);">${gymDays}</div>
+<div style="font-size:11px;color:var(--muted);">Gym Days</div>
+</div>
+<div style="text-align:center;">
+<div style="font-family:'DM Serif Display',serif;font-size:28px;color:var(--warn);">${avgSteps>=1000?(avgSteps/1000).toFixed(1)+'k':avgSteps}</div>
+<div style="font-size:11px;color:var(--muted);">Avg Steps</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+<div style="text-align:center;">
+<div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--blue);">${avgWater}L</div>
+<div style="font-size:11px;color:var(--muted);">Avg Water</div>
+</div>
+<div style="text-align:center;">
+<div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--accent);">${walkDays}</div>
+<div style="font-size:11px;color:var(--muted);">Walk Days</div>
+</div>
+</div>
+   ${dataCnt===0?'<div style="font-size:13px;color:var(--muted);margin-top:12px;text-align:center;">No data logged for this week yet.</div>':''}
+ `;
+ // Day-by-day accordion
+ const DAY_NAMES = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+ const listEl = document.getElementById('weekDayList');
+ listEl.innerHTML = '';
+ dates.forEach((date, idx) => {
+   const day = s.days[date] || null;
+   const sun = isSunday(date);
+   const mon = isMonday(date);
+   const isToday = date === todayKey();
+   const applicable = CHECKLIST_DEF.filter(c => {
+     if (c.id === 'vitd') return mon;
+     if (REST_DAY_ITEMS.includes(c.id)) return !sun;
+     return true;
+   });
+   const doneCount = day ? applicable.filter(c => day.checks?.[c.id]).length : 0;
+   const pct = applicable.length > 0 ? Math.round(doneCount/applicable.length*100) : 100;
+   const scoreClass = sun ? 'rest' : pct >= 80 ? '' : pct >= 50 ? 'warn' : 'miss';
+   const scoreLabel = sun ? '😴 Rest' : !day ? '—' : `${pct}%`;
+   const card = document.createElement('div');
+   card.className = 'log-day-card';
+   card.innerHTML = `
+<div class="log-day-header" onclick="toggleDayLog(this)">
+<div class="log-day-title">${DAY_NAMES[idx]}, ${formatShortDate(date)}${isToday?' <span style="font-size:10px;color:var(--accent);font-weight:600;margin-left:4px;">TODAY</span>':''}</div>
+<div style="display:flex;align-items:center;gap:8px;">
+<div class="log-day-score ${scoreClass}">${scoreLabel}</div>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--muted);transition:transform 0.2s;" class="chevron"><polyline points="6 9 12 15 18 9"/></svg>
+</div>
+</div>
+<div class="log-day-body">
+       ${buildDayPills(date, day, sun, applicable)}
+</div>
+   `;
+   listEl.appendChild(card);
+   // Auto-open today
+   if (isToday) {
+     card.querySelector('.log-day-body').classList.add('open');
+     card.querySelector('.chevron').style.transform = 'rotate(180deg)';
+   }
+ });
+}
+function toggleDayLog(header) {
+ const body = header.nextElementSibling;
+ const chevron = header.querySelector('.chevron');
+ body.classList.toggle('open');
+ chevron.style.transform = body.classList.contains('open') ? 'rotate(180deg)' : '';
+}
+function buildDayPills(date, day, sun, applicable) {
+ if (sun && !day) return `<div class="log-day-pills"><span class="pill rest">😴 Rest Day — no workout items</span></div>`;
+ if (!day) return `<div class="log-day-pills"><span class="pill">No data logged</span></div>`;
+ const stepsGoal = parseInt(getState().profile?.stepsGoal || 10000);
+ const stepsPct = Math.round((day.steps||0)/stepsGoal*100);
+ const waterPct = Math.round((day.water||0)/WATER_GOAL*100);
+ let pills = '';
+ applicable.forEach(c => {
+   const done = !!day.checks?.[c.id];
+   pills += `<span class="pill ${done?'ok':'miss'}">${done?'✅':'❌'} ${c.label.replace(/^\S+\s/,'')}</span>`;
+ });
+ if (sun) pills += `<span class="pill rest">😴 Rest Day</span>`;
+ pills += `<span class="pill ${stepsPct>=80?'ok':stepsPct>=50?'':'miss'}">🚶 ${(day.steps||0).toLocaleString()} steps</span>`;
+ pills += `<span class="pill ${waterPct>=80?'ok':waterPct>=50?'':'miss'}">💧 ${((day.water||0)/1000).toFixed(1)}L water</span>`;
+ if (day.wakeTime) pills += `<span class="pill">⏰ ${day.wakeTime}</span>`;
+ if (day.breakfastTime) pills += `<span class="pill">🍳 ${day.breakfastTime}</span>`;
+ return `<div class="log-day-pills">${pills}</div>`;
+}
+// ─── PROFILE ─────────────────────────────────────────────────
+function renderProfilePage() {
+ const s=getState();const p=s.profile||{};
+ if(p.targetWake) document.getElementById('targetWake').value=p.targetWake;
+ if(p.targetSleep) document.getElementById('targetSleep').value=p.targetSleep;
+ if(p.stepsGoal) document.getElementById('stepsGoalInput').value=p.stepsGoal;
+ renderTodayStats();
+}
+function saveProfile() {
+ const s=getState();s.profile=s.profile||{};
+ s.profile.targetWake=document.getElementById('targetWake').value;
+ s.profile.targetSleep=document.getElementById('targetSleep').value;
+ s.profile.stepsGoal=parseInt(document.getElementById('stepsGoalInput').value)||10000;
+ saveState(s);showToast('Profile saved ✓');
+}
+// ─── STREAK ──────────────────────────────────────────────────
+function updateStreak() {
+ const s=getState();const today=todayKey();let streak=0;
+ for(let i=0;i<60;i++){
+   const d=new Date();d.setDate(d.getDate()-i);
+   const key=dateKey(d);const day=s.days[key];
+   const sun=isSunday(key);
+   // Sundays always count (rest day)
+   if(sun){streak++;continue;}
+   const hasActivity=day&&(Object.values(day.checks||{}).some(Boolean)||(day.steps||0)>0||(day.water||0)>0);
+   if(hasActivity) streak++;
+   else if(key!==today) break;
+   else break;
+ }
+ document.getElementById('streakBadge').textContent=`🔥 ${streak}`;
+}
+// ─── EXPORT / IMPORT ─────────────────────────────────────────
+function exportLogs() {
+ const s=getState();
+ const blob=new Blob([JSON.stringify(s,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob);const a=document.createElement('a');
+ a.href=url;a.download=`healthlog-backup-${todayKey()}.json`;a.click();URL.revokeObjectURL(url);
+ showToast('📦 Backup downloaded!');
+}
+function importLogs(event) {
+ const file=event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=e=>{
+   try{const data=JSON.parse(e.target.result);if(data.days||data.weights){saveState(data);renderToday();showToast('✅ Data imported!');}else showToast('❌ Invalid file');}
+   catch{showToast('❌ Could not read file');}
+ };
+ reader.readAsText(file);event.target.value='';
+}
+// ─── UTILS ───────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+function formatDate(dateStr){
+ const d=new Date(dateStr+'T12:00:00');
+ const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+}
+function formatShortDate(dateStr){
+ const d=new Date(dateStr+'T12:00:00');
+ const months=['Jan','Feb','Mar','Apr','May','Jun'];
+ const allMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ return `${d.getDate()} ${allMonths[d.getMonth()]}`;
+}
+// ─── INIT ────────────────────────────────────────────────────
+initHeader();
+renderToday();
+updateStreak();
+checkVersion();
+</script>
+</body>
+</html>
